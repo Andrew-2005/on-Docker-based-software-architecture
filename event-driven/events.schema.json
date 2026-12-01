@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "orders.events",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "orderId",
+        "userId",
+        "itemId",
+        "qty",
+        "ts"
+      ],
+      "properties": {
+        "type": {
+          "const": "OrderCreated"
+        },
+        "orderId": {
+          "$ref": "#/$defs/orderId"
+        },
+        "userId": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "itemId": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "qty": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "ts": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "orderId",
+        "amount",
+        "ts"
+      ],
+      "properties": {
+        "type": {
+          "const": "PaymentCaptured"
+        },
+        "orderId": {
+          "$ref": "#/$defs/orderId"
+        },
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ts": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "orderId",
+        "to",
+        "ts"
+      ],
+      "properties": {
+        "type": {
+          "const": "EmailSent"
+        },
+        "orderId": {
+          "$ref": "#/$defs/orderId"
+        },
+        "to": {
+          "type": "string",
+          "format": "email"
+        },
+        "ts": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

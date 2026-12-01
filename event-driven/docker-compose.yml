@@ -1,0 +1,57 @@
+x-app: &app
+  build: .
+  environment:
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  depends_on:
+    topic-init:
+      condition: service_completed_successfully
+  restart: on-failure
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.7.9
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      KAFKA_HEAP_OPTS: "-Xms128m -Xmx256m"
+  kafka:
+    image: confluentinc/cp-kafka:7.7.9
+    depends_on:
+      - zookeeper
+    restart: on-failure
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "kafka:9092", "--list"]
+      interval: 8s
+      timeout: 8s
+      retries: 15
+      start_period: 15s
+  topic-init:
+    image: confluentinc/cp-kafka:7.7.9
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command: ["kafka-topics", "--bootstrap-server", "kafka:9092", "--create", "--if-not-exists", "--topic", "orders.events", "--partitions", "1", "--replication-factor", "1"]
+  orders:
+    <<: *app
+    command: ["uvicorn", "services.orders.main:app", "--host", "0.0.0.0", "--port", "5002"]
+    ports:
+      - "127.0.0.1:5002:5002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5002/health', timeout=2).close()"]
+      interval: 4s
+      timeout: 3s
+      retries: 12
+  billing:
+    <<: *app
+    command: ["python", "-m", "services.billing.worker"]
+  notifications:
+    <<: *app
+    command: ["python", "-m", "services.notifications.worker"]
